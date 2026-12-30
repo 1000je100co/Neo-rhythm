@@ -33,11 +33,14 @@ button{font:inherit;font-weight:700;padding:14px;border:2px solid var(--a);backg
 <p id="msg">바깥 원이 원판에 닿을 때 클릭하거나 터치하세요. 1번부터 점선을 따라갑니다. 빠른 구간은 Z, X 키를 번갈아 누르세요. 위치와 상관없이 다음 음표를 칩니다.</p>
 <label>곡 선택 <select id="song"></select></label>
 <p><small id="credit"></small></p>
+<label>노드 접근 속도 <output id="nv">1.00</output>배<br><input type="range" id="nodeSpeed" min="0.5" max="2" step="0.05" value="1" style="width:100%"><br><small>음표 바깥 테두리가 좁혀지는 속도입니다. 곡의 실제 재생 속도와는 별개예요.</small></label>
 <label>곡 속도 <select id="speed"><option value="0.75">0.75배 (느리게)</option><option value="1" selected>1배</option><option value="1.25">1.25배</option><option value="1.5">1.5배</option></select></label>
 <button id="start">쉬움 (1초에 한 번 정도)</button>
 <button id="mid">보통</button>
 <button id="fast">악보 그대로 (아주 어려움)</button>
 <label>판정 보정 <output id="ov">0</output>ms<br><input type="range" id="off" min="-200" max="200" step="10" value="0" style="width:100%"><br><small>제때 눌러도 “늦어요”가 뜨면 올리고, “빨라요”가 뜨면 내리세요.</small></label>
+<button id="calOpen" type="button">판정 조절 사전 테스트</button>
+<div id="calPanel" hidden style="border:1px solid var(--a);padding:12px;gap:8px"><b>판정 테스트</b><p id="calMsg">시작을 누른 뒤 박자음에 맞춰 8번 클릭하세요.</p><button id="calStart" type="button">테스트 시작</button><button id="calClose" type="button">닫기</button></div>
 <label>내 음원으로 연주하기 (MP3, WAV, MIDI) <input type="file" id="file" accept="audio/*,.mid,.midi"></label>
 </div>
 <div id="result" hidden><h1 id="rtitle">연주 끝</h1><p id="final"></p><p id="sub"></p><button id="exit" hidden>나가기</button></div>
@@ -116,7 +119,18 @@ function tap(n,perfect){const p=n.p||[74,76,78,81,83][combo%5],f=440*2**((p+12-6
  if(combo%10==0)[1,1.25,1.5,2].forEach((m,i)=>chime(f*m,at+.1+i*.06,.06,'triangle',.3))}
 function piano(p,at,dur,v){wave=wave||ac.createPeriodicWave(new Float32Array(4),new Float32Array([0,1,.35,.12]),{disableNormalization:true});const o=ac.createOscillator(),q=ac.createGain();o.setPeriodicWave(wave);o.frequency.value=440*2**((p-69)/12);q.gain.setValueAtTime(.001,at);q.gain.exponentialRampToValueAtTime(v,at+.01);q.gain.exponentialRampToValueAtTime(.001,at+dur+.3);o.connect(q).connect(bus);o.onended=()=>q.disconnect();o.start(at);o.stop(at+dur+.35)}
 // 새 곡 추가: make()가 {mel, acc}를 돌려주면 된다 (t, dur는 초, p는 MIDI 음높이)
-const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'}];
+function campanella(){
+ // 프란츠 리스트의 퍼블릭 도메인 작품을 바탕으로 한 게임용 짧은 연습 편곡(원 악보의 완전한 전사본은 아님).
+ const seq=[
+ [87,.5],[85,.25],[83,.25],[82,.5],[80,.25],[78,.25],[82,.5],[80,.25],[78,.25],[77,.5],[75,.25],[73,.25],
+ [75,.25],[77,.25],[78,.25],[80,.25],[82,.5],[85,.5],[87,.25],[85,.25],[82,.5],[80,.25],[78,.25],
+ [77,.25],[78,.25],[80,.25],[82,.25],[83,.5],[87,.5],[90,.25],[89,.25],[87,.5],[85,.25],[83,.25],
+ [82,.25],[83,.25],[85,.25],[87,.25],[89,.5],[92,.5],[90,.25],[89,.25],[87,.5],[85,.5],[83,.5],
+ [82,.25],[80,.25],[78,.25],[80,.25],[82,.5],[85,.5],[83,.25],[82,.25],[80,.5],[78,.5],[75,.5],
+ [77,.25],[78,.25],[80,.25],[82,.25],[85,.5],[83,.5],[82,.25],[80,.25],[78,.5],[77,.5],[73,1]
+ ];let t=0;const mel=seq.map(([p,d],i)=>{const n={t,dur:d,p,beat:true};t+=d*.42;return n});return{mel,acc:[]};
+}
+const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'},{name:'리스트 - 라 캄파넬라 (연습 편곡)',make:campanella,credit:'작곡: Franz Liszt. 원곡은 퍼블릭 도메인입니다. 게임용으로 새롭게 구성한 짧은 연습 편곡이며, 원 악보를 완전히 전사한 버전은 아닙니다.'}];
 $('song').innerHTML=SONGS.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
 const showCredit=()=>$('credit').innerHTML=(SONGS[$('song').value]||SONGS[0]).credit;
 $('song').onchange=showCredit;showCredit();
@@ -164,6 +178,12 @@ $('start').onclick=()=>{midi=null;minGap=-1;start()};
 $('mid').onclick=()=>{midi=null;minGap=.48;start()};
 $('fast').onclick=()=>{midi=null;minGap=0;start()};
 $('off').oninput=()=>$('ov').textContent=$('off').value;
+$('nodeSpeed').oninput=()=>{$('nv').textContent=(+$('nodeSpeed').value).toFixed(2)};
+let calTimer=null,calTimes=[],calNext=0,calCount=0;
+$('calOpen').onclick=()=>{$('calPanel').hidden=false;$('calMsg').textContent='시작을 누른 뒤 박자음에 맞춰 8번 클릭하세요.'};
+$('calClose').onclick=()=>{clearInterval(calTimer);calTimer=null;$('calPanel').hidden=true};
+$('calStart').onclick=()=>{clearInterval(calTimer);ac=ac||new AudioContext();ac.resume();calTimes=[];calCount=0;calNext=ac.currentTime+1.2;$('calMsg').textContent='박자음이 울릴 때마다 테스트 영역을 클릭하세요. (8회)';calTimer=setInterval(()=>{if(!ac)return;const now=ac.currentTime;if(now>=calNext-.05&&now<calNext+.06){chime(880,calNext,.11,'sine',.12);calNext+=1;}},10)};
+$('calPanel').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(!calTimer||calCount>=8)return;const now=ac.currentTime;const target=calNext-1;calTimes.push((now-target)*1000);calCount++;if(calCount===8){clearInterval(calTimer);calTimer=null;const avg=calTimes.reduce((a,b)=>a+b,0)/calTimes.length;const correction=Math.max(-200,Math.min(200,Math.round(avg/10)*10));$('off').value=correction;$('ov').textContent=correction;$('calMsg').textContent=`평균 오차 ${Math.round(avg)}ms · 권장 판정 보정 ${correction}ms로 적용했습니다.`}else $('calMsg').textContent=`${calCount}/8회 완료 · 계속 박자음에 맞춰 클릭하세요.`});
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const raw=await f.arrayBuffer();if(/\.midi?$/i.test(f.name))midi=parse(raw);else{ac=ac||new AudioContext();const buf=await ac.decodeAudioData(raw),mel=onsets(buf.getChannelData(0),buf.sampleRate);if(!mel.length)throw 0;midi={mel,acc:[],buf}}start()}catch(x){$('msg').textContent='이 파일은 읽지 못했어요. MP3, WAV, MIDI 파일을 골라 주세요.'}e.target.value=''};
 const dark=()=>String(getComputedStyle(document.documentElement).colorScheme).includes('dark');
 let pal,palAt=0;
@@ -198,7 +218,7 @@ g.strokeStyle=col('--line');g.lineWidth=1;const hz=190,flow=(t*.8)%1;
   const fade=Math.min(1,(1.1-p)/.3),al=(i?.65:1)*fade;g.strokeStyle=c;g.globalAlpha=al*.25;g.lineWidth=14;hex(n.x,n.y,38);g.stroke();g.globalAlpha=al;
   g.fillStyle=col('--bg');hex(n.x,n.y,38);g.fill();g.strokeStyle=c;g.lineWidth=5;g.stroke();
   g.lineWidth=2;hex(n.x,n.y,28,t*2);g.stroke();
-  g.lineWidth=3;hex(n.x,n.y,38+p*110,p*1.5);g.stroke();
+  g.lineWidth=3;hex(n.x,n.y,38+p*110*(+$('nodeSpeed').value||1),p*1.5);g.stroke();
   g.fillStyle=I;g.font='800 20px Orbitron, sans-serif';g.fillText(n.len?'HOLD':i+1,n.x,n.y+1)}
  g.globalAlpha=1;
 g.textBaseline='alphabetic';
