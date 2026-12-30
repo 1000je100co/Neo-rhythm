@@ -35,9 +35,10 @@ button{font:inherit;font-weight:700;padding:14px;border:2px solid var(--a);backg
 <p><small id="credit"></small></p>
 <label>노드 접근 속도 <output id="nv">1.00</output>배<br><input type="range" id="nodeSpeed" min="0.5" max="2" step="0.05" value="1" style="width:100%"><br><small>음표 바깥 테두리가 좁혀지는 속도입니다. 곡의 실제 재생 속도와는 별개예요.</small></label>
 <label>곡 속도 <select id="speed"><option value="0.75">0.75배 (느리게)</option><option value="1" selected>1배</option><option value="1.25">1.25배</option><option value="1.5">1.5배</option></select></label>
-<button id="start">쉬움 (1초에 한 번 정도)</button>
+<button id="start">쉬움</button>
 <button id="mid">보통</button>
 <button id="fast">악보 그대로 (아주 어려움)</button>
+<small>쉬움은 주요 박자 중심, 보통은 촘촘한 음표를 일부 정리, 악보 그대로는 모든 음표를 사용합니다.</small>
 <label>판정 보정 <output id="ov">0</output>ms<br><input type="range" id="off" min="-200" max="200" step="10" value="0" style="width:100%"><br><small>제때 눌러도 “늦어요”가 뜨면 올리고, “빨라요”가 뜨면 내리세요.</small></label>
 <button id="calOpen" type="button">판정 조절 사전 테스트</button>
 <div id="calPanel" hidden style="border:1px solid var(--a);padding:12px;gap:8px"><b>판정 테스트</b><p id="calMsg">시작을 누른 뒤 박자음에 맞춰 8번 클릭하세요.</p><button id="calStart" type="button">테스트 시작</button><button id="calClose" type="button">닫기</button></div>
@@ -128,7 +129,11 @@ function campanella(){
  [82,.25],[83,.25],[85,.25],[87,.25],[89,.5],[92,.5],[90,.25],[89,.25],[87,.5],[85,.5],[83,.5],
  [82,.25],[80,.25],[78,.25],[80,.25],[82,.5],[85,.5],[83,.25],[82,.25],[80,.5],[78,.5],[75,.5],
  [77,.25],[78,.25],[80,.25],[82,.25],[85,.5],[83,.5],[82,.25],[80,.25],[78,.5],[77,.5],[73,1]
- ];let t=0;const mel=seq.map(([p,d],i)=>{const n={t,dur:d,p,beat:true};t+=d*.42;return n});return{mel,acc:[]};
+ ];
+ // 카논의 쉬움 난이도와 같은 방식으로, 약 1초 간격의 기준 음표만 선택할 수 있도록 박자 기준점을 표시한다.
+ let t=0,lastAnchor=-Infinity;
+ const mel=seq.map(([p,d],i)=>{const beat=i===0||t-lastAnchor>=.95; if(beat)lastAnchor=t; const n={t,dur:d,p,beat};t+=d*.42;return n});
+ return{mel,acc:[]};
 }
 const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'},{name:'리스트 - 라 캄파넬라 (연습 편곡)',make:campanella,credit:'작곡: Franz Liszt. 원곡은 퍼블릭 도메인입니다. 게임용으로 새롭게 구성한 짧은 연습 편곡이며, 원 악보를 완전히 전사한 버전은 아닙니다.'}];
 $('song').innerHTML=SONGS.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
@@ -140,7 +145,10 @@ function start(){holding=null;if(src){src.stop();src=null}ac=ac||new AudioContex
  hp=100;cnt={perfect:0,fast:0,slow:0,miss:0};endAt=song.buf?(song.buf.duration+2)/rate:0;
  notes=[];let fc=0,shape=0,hx=1,hy=1,wy=0,x=110,y=300,prev=0,i=0,dir=1;
  const total=song.mel[song.mel.length-1].t+1;
- for(const n of song.mel){const gap=n.t-prev;if(minGap<0&&n.beat!==undefined?!n.beat:notes.length&&gap<(minGap<0?.7:minGap))continue;
+ for(const n of song.mel){const gap=n.t-prev;
+  // 쉬움: 악보의 기준 박자(beat)만 채택. 기준 박자가 없는 외부 MIDI/음원은 약 0.7초 간격으로 간소화.
+  // 보통: 0.48초보다 촘촘한 노드를 정리. 악보 그대로: 전 음표 사용.
+  if(minGap<0?(n.beat!==undefined?!n.beat:notes.length>0&&gap<.7):(minGap>0&&notes.length>0&&gap<minGap))continue;
   const sec=Math.min(2,Math.floor(n.t/total*3));
   if(gap<.6){wy=0;
    if(fc%6==0){shape=(shape+1)%4;hx=x<200?1:-1;hy=y<315?1:-1}
