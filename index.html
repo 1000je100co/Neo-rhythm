@@ -42,7 +42,7 @@ button{font:inherit;font-weight:700;padding:14px;border:2px solid var(--a);backg
 <label>판정 보정 <output id="ov">0</output>ms<br><input type="range" id="off" min="-200" max="200" step="10" value="0" style="width:100%"><br><small>제때 눌러도 “늦어요”가 뜨면 올리고, “빨라요”가 뜨면 내리세요.</small></label>
 <button id="calOpen" type="button">판정 조절 사전 테스트</button>
 <div id="calPanel" hidden style="border:1px solid var(--a);padding:12px;gap:8px"><b>판정 테스트</b><p id="calMsg">시작을 누른 뒤 박자음에 맞춰 8번 클릭하세요.</p><button id="calStart" type="button">테스트 시작</button><button id="calClose" type="button">닫기</button></div>
-<label>내 음원으로 연주하기 (MP3, WAV, MIDI) <input type="file" id="file" accept="audio/*,.mid,.midi"></label>
+<label>내 음원으로 연주하기 (MP3, WAV, MIDI) <input type="file" id="file" accept="audio/*,.mid,.midi,.mxl,.musicxml,.xml"></label>
 </div>
 <div id="result" hidden><h1 id="rtitle">연주 끝</h1><p id="final"></p><p id="sub"></p><button id="exit" hidden>나가기</button></div>
 </main>
@@ -121,22 +121,27 @@ function tap(n,perfect){const p=n.p||[74,76,78,81,83][combo%5],f=440*2**((p+12-6
 function piano(p,at,dur,v){wave=wave||ac.createPeriodicWave(new Float32Array(4),new Float32Array([0,1,.35,.12]),{disableNormalization:true});const o=ac.createOscillator(),q=ac.createGain();o.setPeriodicWave(wave);o.frequency.value=440*2**((p-69)/12);q.gain.setValueAtTime(.001,at);q.gain.exponentialRampToValueAtTime(v,at+.01);q.gain.exponentialRampToValueAtTime(.001,at+dur+.3);o.connect(q).connect(bus);o.onended=()=>q.disconnect();o.start(at);o.stop(at+dur+.35)}
 // 새 곡 추가: make()가 {mel, acc}를 돌려주면 된다 (t, dur는 초, p는 MIDI 음높이)
 function campanella(){
- // 프란츠 리스트의 퍼블릭 도메인 작품을 바탕으로 한 게임용 짧은 연습 편곡(원 악보의 완전한 전사본은 아님).
- const seq=[
- [87,.5],[85,.25],[83,.25],[82,.5],[80,.25],[78,.25],[82,.5],[80,.25],[78,.25],[77,.5],[75,.25],[73,.25],
- [75,.25],[77,.25],[78,.25],[80,.25],[82,.5],[85,.5],[87,.25],[85,.25],[82,.5],[80,.25],[78,.25],
- [77,.25],[78,.25],[80,.25],[82,.25],[83,.5],[87,.5],[90,.25],[89,.25],[87,.5],[85,.25],[83,.25],
- [82,.25],[83,.25],[85,.25],[87,.25],[89,.5],[92,.5],[90,.25],[89,.25],[87,.5],[85,.5],[83,.5],
- [82,.25],[80,.25],[78,.25],[80,.25],[82,.5],[85,.5],[83,.25],[82,.25],[80,.5],[78,.5],[75,.5],
- [77,.25],[78,.25],[80,.25],[82,.25],[85,.5],[83,.5],[82,.25],[80,.25],[78,.5],[77,.5],[73,1]
- ];
- // 카논의 쉬움 난이도와 같은 방식으로, 약 1초 간격의 기준 음표만 선택할 수 있도록 박자 기준점을 표시한다.
- let t=0,lastAnchor=-Infinity;
- const mel=seq.map(([p,d],i)=>{const beat=i===0||t-lastAnchor>=.95; if(beat)lastAnchor=t; const n={t,dur:d,p,beat};t+=d*.42;return n});
- return{mel,acc:[]};
+ // 리스트 '라 캄파넬라'의 주제를 바탕으로 기억에 의존해 만든 게임용 편곡 (원곡 전사본 아님). [음높이, 8분음표 수]
+ const E=.28,mel=[],acc=[];let u=0;const at=k=>2.5+k*E;
+ const A=[[75,1],[75,2],[75,1],[75,2],[76,1],[75,2],[73,1],[71,2],[75,1],[73,2],[71,1],[70,2],[73,1],[71,3],[68,2],[75,1]],
+       A2=[[75,2],[75,1],[75,2],[76,1],[75,2],[78,1],[76,2],[75,1],[73,2],[71,1],[70,2],[67,1],[68,6]],
+       B=[[78,2],[78,1],[78,2],[80,1],[78,2],[76,1],[75,3],[76,2],[76,1],[76,2],[78,1],[76,2],[75,1],[73,3],[75,2],[78,1],[83,3],[82,2],[80,1],[78,3],[76,2],[75,1],[73,2],[70,1],[75,3]];
+ const chord={g:[44,[56,59,63]],d:[39,[55,61,63]],b:[47,[59,63,66]],f:[42,[58,61,64]]};
+ function part(notes,prog,mode){const from=u;
+  for(const[p,d]of notes){const t=at(u),up=mode==3?12:0;mel.push({t,dur:d*E,p:p+up,beat:u%3==0});
+   if(mode==1&&d>1)mel.push({t:at(u+1),dur:E*.6,p:87,beat:false}); // 종: 높은 D#
+   if(mode==2)for(let k=0;k<d*2;k++)acc.push({t:t+k*E/2,dur:.08,p:p+[12,11,12,15][k%4],v:.045});
+   if(mode==3)acc.push({t,dur:d*E,p,v:.1});u+=d}
+  for(let k=from,i=0;k<u;k+=3,i++){const[low,c]=chord[prog[Math.floor(i/2)%prog.length]];acc.push({t:at(k),dur:E,p:low,v:.12});for(const q of c)acc.push({t:at(k+1),dur:E*.8,p:q,v:.03})}}
+ // 도입: 종소리
+ for(let i=0;i<8;i++){mel.push({t:at(u),dur:E,p:i%2?87:75,beat:u%3==0});u+=3}
+ part(A,'ggdg','');part(A2,'gddg',1);part(A,'ggdg',1);part(A2,'gddg',1);
+ part(B,'bfbdg',1);part(A,'ggdg',2);part(A2,'gddg',2);
+ part(B,'bfbdg',2);part(A,'ggdg',3);part(A2,'gddg',3);
+ [68,71,75,80,83,87].forEach((p,i)=>mel.push({t:at(u+i),dur:i==5?1.5:E,p,beat:i%3==0}));
+ return{mel,acc};
 }
-const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'},{name:'리스트 - 라 캄파넬라 (연습 편곡)',make:campanella,credit:'작곡: Franz Liszt. 원곡은 퍼블릭 도메인입니다. 게임용으로 새롭게 구성한 짧은 연습 편곡이며, 원 악보를 완전히 전사한 버전은 아닙니다.'},
-{name:'리스트 - 라 캄파넬라 (원곡 MIDI)',file:'la-campanella.mid',credit:'작곡: Franz Liszt. index.html 옆에 둔 la-campanella.mid 파일의 음을 그대로 연주합니다.'}];
+const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'},{name:'리스트 - 라 캄파넬라',make:campanella,files:['la-campanella.mxl','la-campanella.musicxml','la-campanella.mid'],credit:'작곡: Franz Liszt. la-campanella.mxl(MusicXML 악보) 파일이 옆에 있으면 그 악보를 연주하고, 없으면 기억에 의존한 게임용 편곡(원곡 악보와 다름)을 연주합니다.'}];
 $('song').innerHTML=SONGS.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
 const showCredit=()=>$('credit').innerHTML=(SONGS[$('song').value]||SONGS[0]).credit;
 $('song').onchange=showCredit;showCredit();
@@ -184,10 +189,41 @@ addEventListener('keyup',e=>{if(e.code=='KeyZ'||e.code=='KeyX')release()});
 addEventListener('keydown',e=>{if(!e.repeat&&(e.code=='KeyZ'||e.code=='KeyX')){const n=notes&&notes.find(n=>!n.done);if(n)hit(n.x,n.y)}});
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 const loaded={};
+// MusicXML 악보(.mxl, .musicxml)를 그대로 읽는다
+async function unzip(buf){const d=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&d.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw 0;
+ let o=d.getUint32(e+16,true);
+ for(let i=0;i<d.getUint16(e+10,true);i++){const how=d.getUint16(o+10,true),size=d.getUint32(o+20,true),nl=d.getUint16(o+28,true),local=d.getUint32(o+42,true),
+   name=new TextDecoder().decode(new Uint8Array(buf,o+46,nl));
+  if(/\.(musicxml|xml)$/i.test(name)&&!name.startsWith('META-INF')){const at=local+30+d.getUint16(local+26,true)+d.getUint16(local+28,true),data=new Uint8Array(buf,at,size);
+   return how==0?new TextDecoder().decode(data):await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+  o+=46+nl+d.getUint16(o+30,true)+d.getUint16(o+32,true)}
+ throw 0}
+function readXml(text){const doc=new DOMParser().parseFromString(text,'application/xml'),all=[],tempos=[];
+ const val=(el,tag)=>{const x=el.getElementsByTagName(tag)[0];return x?x.textContent:null};
+ for(const part of Array.from(doc.getElementsByTagName('part'))){let div=1,start=0;const open={};
+  for(const m of Array.from(part.getElementsByTagName('measure'))){let cur=start,end=start,prev=start;
+   for(const el of Array.from(m.children)){const tag=el.tagName,dv=val(el,'divisions');if(dv)div=+dv;
+    const snd=tag=='sound'?el:el.getElementsByTagName('sound')[0];if(snd&&snd.getAttribute('tempo'))tempos.push([cur,+snd.getAttribute('tempo')]);
+    const len=(+val(el,'duration')||0)/div;
+    if(tag=='backup')cur-=len;else if(tag=='forward')cur+=len;
+    else if(tag=='note'&&!el.getElementsByTagName('grace').length){const chord=el.getElementsByTagName('chord').length,at=chord?prev:cur,step=val(el,'step');
+     if(step){const pitch=12*(+val(el,'octave')+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[step]+(+val(el,'alter')||0),
+        ties=Array.from(el.getElementsByTagName('tie')).map(x=>x.getAttribute('type')),key=pitch+'/'+val(el,'staff');
+      let n=ties.includes('stop')&&open[key];if(n)n.len+=len;else all.push(n={q:at,len,p:pitch,staff:+val(el,'staff')||1});
+      if(ties.includes('start'))open[key]=n;else delete open[key]}
+     prev=at;if(!chord)cur+=len}
+    end=Math.max(end,cur)}
+   start=end}}
+ if(!all.length)throw 0;tempos.sort((a,b)=>a[0]-b[0]);
+ const sec=q=>{let t=2,last=0,bpm=tempos.length?tempos[0][1]:97;for(const[at,v]of tempos){if(at>=q)break;t+=(at-last)*60/bpm;last=at;bpm=v}return t+(q-last)*60/bpm};
+ const list=all.map(n=>({t:sec(n.q),dur:sec(n.q+n.len)-sec(n.q),p:n.p,staff:n.staff})).sort((a,b)=>a.t-b.t||a.staff-b.staff||b.p-a.p),mel=[],acc=[];
+ for(const n of list){const l=mel[mel.length-1];if(n.staff==1&&(!l||n.t-l.t>.12))mel.push(n);else acc.push(n)}
+ return{mel,acc}}
+async function readScore(name,buf){if(/\.midi?$/i.test(name))return parse(buf);return readXml(/\.mxl$/i.test(name)?await unzip(buf):new TextDecoder().decode(buf))}
+
 async function play(gap){const song=SONGS[$('song').value]||SONGS[0];midi=null;minGap=gap;
- if(song.file){ac=ac||new AudioContext();ac.resume();
-  try{if(!loaded[song.file]){const res=await fetch(song.file);if(!res.ok)throw 0;loaded[song.file]=parse(await res.arrayBuffer())}midi=loaded[song.file]}
-  catch(e){$('credit').textContent=song.file+' 파일을 읽지 못했어요. index.html 옆에 파일을 두고 웹 주소(GitHub Pages 등)로 열거나, 아래에서 MIDI 파일을 직접 고르세요.';return}}
+ if(song.files){ac=ac||new AudioContext();ac.resume();
+  for(const f of song.files){try{if(!loaded[f]){const res=await fetch(f);if(!res.ok)continue;loaded[f]=await readScore(f,await res.arrayBuffer())}midi=loaded[f];break}catch(e){}}} // 파일이 없으면 내장 편곡
  start()}
 $('start').onclick=()=>play(-1);
 $('mid').onclick=()=>play(.48);
@@ -199,7 +235,7 @@ $('calOpen').onclick=()=>{$('calPanel').hidden=false;$('calMsg').textContent='�
 $('calClose').onclick=()=>{clearInterval(calTimer);calTimer=null;$('calPanel').hidden=true};
 $('calStart').onclick=()=>{clearInterval(calTimer);ac=ac||new AudioContext();ac.resume();calTimes=[];calCount=0;calNext=ac.currentTime+1.2;$('calMsg').textContent='박자음이 울릴 때마다 테스트 영역을 클릭하세요. (8회)';calTimer=setInterval(()=>{if(!ac)return;const now=ac.currentTime;if(now>=calNext-.05&&now<calNext+.06){chime(880,calNext,.11,'sine',.12);calNext+=1;}},10)};
 $('calPanel').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(!calTimer||calCount>=8)return;const now=ac.currentTime;const target=calNext-1;calTimes.push((now-target)*1000);calCount++;if(calCount===8){clearInterval(calTimer);calTimer=null;const avg=calTimes.reduce((a,b)=>a+b,0)/calTimes.length;const correction=Math.max(-200,Math.min(200,Math.round(avg/10)*10));$('off').value=correction;$('ov').textContent=correction;$('calMsg').textContent=`평균 오차 ${Math.round(avg)}ms · 권장 판정 보정 ${correction}ms로 적용했습니다.`}else $('calMsg').textContent=`${calCount}/8회 완료 · 계속 박자음에 맞춰 클릭하세요.`});
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const raw=await f.arrayBuffer();if(/\.midi?$/i.test(f.name))midi=parse(raw);else{ac=ac||new AudioContext();const buf=await ac.decodeAudioData(raw),mel=onsets(buf.getChannelData(0),buf.sampleRate);if(!mel.length)throw 0;midi={mel,acc:[],buf}}start()}catch(x){$('msg').textContent='이 파일은 읽지 못했어요. MP3, WAV, MIDI 파일을 골라 주세요.'}e.target.value=''};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const raw=await f.arrayBuffer();if(/\.(midi?|mxl|musicxml|xml)$/i.test(f.name))midi=await readScore(f.name,raw);else{ac=ac||new AudioContext();const buf=await ac.decodeAudioData(raw),mel=onsets(buf.getChannelData(0),buf.sampleRate);if(!mel.length)throw 0;midi={mel,acc:[],buf}}start()}catch(x){$('msg').textContent='이 파일은 읽지 못했어요. MP3, WAV, MIDI 파일을 골라 주세요.'}e.target.value=''};
 const dark=()=>String(getComputedStyle(document.documentElement).colorScheme).includes('dark');
 let pal,palAt=0;
 function colors(){const css=getComputedStyle(document.documentElement),v={};for(const n of['--a','--b','--ink','--bg','--line'])v[n]=css.getPropertyValue(n).trim();v.dark=dark();return v}

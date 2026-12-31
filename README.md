@@ -25,5 +25,7 @@ https://creativecommons.org/licenses/by/4.0/
 
 게임용으로 악보 표기를 옮겨 담고, 음색과 빠르기를 정했습니다.
 
-## 라 캄파넬라
-`index.html` 옆에 `la-campanella.mid`를 두면 곡 선택의 "원곡 MIDI" 항목이 그 파일을 연주합니다. 공개 저장소에 올리기 전에 MIDI 파일의 이용 조건을 확인하세요.
+## 수록곡
+- 파헬벨: 카논
+- 리스트: 라 캄파넬라. `index.html` 옆에 `la-campanella.mxl`(MusicXML 악보)을 두면 악보를 그대로 연주합니다. 파일이 없으면 기억에 의존한 게임용 편곡(원곡과 다름)을 연주합니다.
+  - 악보 받는 곳: https://noctavepiano.com/en/sheet-music/liszt-la-campanella/ (CC0로 표시)
