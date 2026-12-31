@@ -135,7 +135,8 @@ function campanella(){
  const mel=seq.map(([p,d],i)=>{const beat=i===0||t-lastAnchor>=.95; if(beat)lastAnchor=t; const n={t,dur:d,p,beat};t+=d*.42;return n});
  return{mel,acc:[]};
 }
-const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'},{name:'리스트 - 라 캄파넬라 (연습 편곡)',make:campanella,credit:'작곡: Franz Liszt. 원곡은 퍼블릭 도메인입니다. 게임용으로 새롭게 구성한 짧은 연습 편곡이며, 원 악보를 완전히 전사한 버전은 아닙니다.'}];
+const SONGS=[{name:'파헬벨 - 카논',make:theme,credit:'악보: <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047">Mutopia Project</a>, Michael Fischer v. Mollard 편집, CC BY 4.0. 게임용으로 음색과 빠르기를 정했습니다.'},{name:'리스트 - 라 캄파넬라 (연습 편곡)',make:campanella,credit:'작곡: Franz Liszt. 원곡은 퍼블릭 도메인입니다. 게임용으로 새롭게 구성한 짧은 연습 편곡이며, 원 악보를 완전히 전사한 버전은 아닙니다.'},
+{name:'리스트 - 라 캄파넬라 (원곡 MIDI)',file:'la-campanella.mid',credit:'작곡: Franz Liszt. index.html 옆에 둔 la-campanella.mid 파일의 음을 그대로 연주합니다.'}];
 $('song').innerHTML=SONGS.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
 const showCredit=()=>$('credit').innerHTML=(SONGS[$('song').value]||SONGS[0]).credit;
 $('song').onchange=showCredit;showCredit();
@@ -182,9 +183,15 @@ cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',rel
 addEventListener('keyup',e=>{if(e.code=='KeyZ'||e.code=='KeyX')release()});
 addEventListener('keydown',e=>{if(!e.repeat&&(e.code=='KeyZ'||e.code=='KeyX')){const n=notes&&notes.find(n=>!n.done);if(n)hit(n.x,n.y)}});
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
-$('start').onclick=()=>{midi=null;minGap=-1;start()};
-$('mid').onclick=()=>{midi=null;minGap=.48;start()};
-$('fast').onclick=()=>{midi=null;minGap=0;start()};
+const loaded={};
+async function play(gap){const song=SONGS[$('song').value]||SONGS[0];midi=null;minGap=gap;
+ if(song.file){ac=ac||new AudioContext();ac.resume();
+  try{if(!loaded[song.file]){const res=await fetch(song.file);if(!res.ok)throw 0;loaded[song.file]=parse(await res.arrayBuffer())}midi=loaded[song.file]}
+  catch(e){$('credit').textContent=song.file+' 파일을 읽지 못했어요. index.html 옆에 파일을 두고 웹 주소(GitHub Pages 등)로 열거나, 아래에서 MIDI 파일을 직접 고르세요.';return}}
+ start()}
+$('start').onclick=()=>play(-1);
+$('mid').onclick=()=>play(.48);
+$('fast').onclick=()=>play(0);
 $('off').oninput=()=>$('ov').textContent=$('off').value;
 $('nodeSpeed').oninput=()=>{$('nv').textContent=(+$('nodeSpeed').value).toFixed(2)};
 let calTimer=null,calTimes=[],calNext=0,calCount=0;
