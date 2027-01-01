@@ -26,6 +26,6 @@ https://creativecommons.org/licenses/by/4.0/
 게임용으로 악보 표기를 옮겨 담고, 음색과 빠르기를 정했습니다.
 
 ## 수록곡
-- 파헬벨: 카논
-- 리스트: 라 캄파넬라. `index.html` 옆에 `la-campanella.mxl`(MusicXML 악보)을 두면 악보를 그대로 연주합니다. 파일이 없으면 기억에 의존한 게임용 편곡(원곡과 다름)을 연주합니다.
-  - 악보 받는 곳: https://noctavepiano.com/en/sheet-music/liszt-la-campanella/ (CC0로 표시)
+- 파헬벨: 카논 (Mutopia Project, CC BY 4.0)
+- 리스트: 라 캄파넬라 (Noctave edition, CC0 1.0, PDF에서 음을 자동 추출. 일부 리듬은 근사값)
+  - https://noctavepiano.com/partitions/liszt-la-campanella/
