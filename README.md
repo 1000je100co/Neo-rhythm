@@ -29,3 +29,11 @@ https://creativecommons.org/licenses/by/4.0/
 - 파헬벨: 카논 (Mutopia Project, CC BY 4.0)
 - 리스트: 라 캄파넬라 (Noctave edition, CC0 1.0, PDF에서 음을 자동 추출. 일부 리듬은 근사값)
   - https://noctavepiano.com/partitions/liszt-la-campanella/
+- 베토벤: 월광 소나타 1악장 (Mutopia Project, Chris Sawer · Stewart Holmes, CC BY-SA 2.5)
+  - https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=276
+  - https://creativecommons.org/licenses/by-sa/2.5/
+  - 게임용으로 LilyPond 표기를 옮겨 담았고, 이 음 데이터(`MOON`)도 같은 라이선스를 따릅니다.
+- 베토벤: 월광 소나타 3악장 (Mutopia Project, Chris Sawer · Stewart Holmes, CC BY-SA 2.5)
+  - https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-3/ (lilyport로 변환한 MusicXML)
+  - https://creativecommons.org/licenses/by-sa/2.5/
+  - 반복을 펼치고 트릴·꾸밈음을 음으로 풀어 옮겼으며, 이 음 데이터(`MOON3`)도 같은 라이선스를 따릅니다.
